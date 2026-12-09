@@ -1,0 +1,10 @@
+raw/
+*.pyc
+__pycache__/
+.DS_Store
+Thumbs.db
+.env
+.vscode/
+.idea/
+netlify.toml
+start.bat

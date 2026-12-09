@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Банк ЕГЭ по информатике — Школа № 947 · ИТ-класс</title>
+  <meta name="description" content="Банк заданий ЕГЭ по информатике 1–23 для ИТ-класса ГБОУ Школа № 947" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#home" data-nav="home">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div class="brand-text">
+          <strong>ЕГЭ · Информатика</strong>
+          <span>ГБОУ Школа № 947 · ИТ-класс</span>
+        </div>
+      </a>
+      <nav class="nav" aria-label="Основная навигация">
+        <a href="#home" data-nav="home" class="active">Главная</a>
+        <a href="#bank" data-nav="bank">Банк</a>
+        <a href="#train" data-nav="train">Тренировка + ИИ</a>
+        <a href="#builder" data-nav="builder" class="cta">Собрать вариант</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-home" class="view active">
+      <div class="hero">
+        <div class="container">
+          <div class="hero-panel">
+            <div class="hero-kicker"><i></i> ИТ-класс в московской школе · Школа № 947</div>
+            <h1 class="hero-title">Банк заданий ЕГЭ</h1>
+            <p class="hero-copy">
+              Тренируйтесь по номерам 1–23, собирайте вариант или закрепляйте темы плана 10–11 с ИИ-наставником ИТ-класса.
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" data-nav="bank">Открыть банк</button>
+              <button class="btn btn-ghost" data-nav="train">Тренировка + ИИ</button>
+              <button class="btn btn-ghost" data-nav="builder">Конструктор варианта</button>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <strong id="stat-total">—</strong>
+              <span>заданий в банке</span>
+            </div>
+            <div class="stat">
+              <strong id="stat-open">—</strong>
+              <span>открытых тренировок</span>
+            </div>
+            <div class="stat">
+              <strong id="stat-topics">—</strong>
+              <span>тем плана 10–11</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <h2>Выберите номер задания</h2>
+              <p>Откройте отдельный номер или отметьте несколько в конструкторе варианта.</p>
+            </div>
+          </div>
+          <div id="home-numbers" class="grid-numbers"></div>
+        </div>
+      </section>
+    </section>
+
+    <section id="view-bank" class="view">
+      <div class="section">
+        <div class="container">
+          <div class="breadcrumb">
+            <button type="button" data-nav="home">Главная</button>
+            <span>/</span>
+            <span>Банк заданий</span>
+            <span id="bank-crumb"></span>
+          </div>
+
+          <div id="bank-overview">
+            <div class="section-head">
+              <div>
+                <h2>Банк заданий</h2>
+                <p>Сначала выберите номер, затем конкретное задание.</p>
+              </div>
+            </div>
+            <div class="toolbar">
+              <input id="bank-search" class="search" type="search" placeholder="Поиск по теме номера…" />
+            </div>
+            <div id="bank-numbers" class="grid-numbers"></div>
+          </div>
+
+          <div id="bank-detail" hidden>
+            <div class="task-layout">
+              <aside class="panel">
+                <div class="section-head" style="margin-bottom:0.7rem">
+                  <div>
+                    <h2 id="detail-title">Задание</h2>
+                    <p id="detail-theme"></p>
+                  </div>
+                </div>
+                <div class="toolbar" style="margin-bottom:0.6rem">
+                  <input id="task-filter" class="search" type="search" placeholder="Фильтр по тексту…" />
+                  <select id="kind-filter" class="select">
+                    <option value="all">Все</option>
+                    <option value="example">С ответом</option>
+                    <option value="practice">Тренировка</option>
+                  </select>
+                </div>
+                <div id="task-list" class="side-list"></div>
+              </aside>
+              <article class="panel task-view">
+                <div id="task-empty" class="empty">Выберите задание слева</div>
+                <div id="task-content" hidden>
+                  <h1 id="task-heading"></h1>
+                  <div id="task-badges" class="badges"></div>
+                  <div id="task-text" class="task-text"></div>
+                  <div class="task-actions">
+                    <button id="btn-add-variant" class="btn btn-soft" type="button">В вариант</button>
+                    <button id="btn-show-answer" class="btn btn-accent" type="button" hidden>Показать ответ</button>
+                  </div>
+                  <div id="answer-box" class="answer-box"></div>
+                  <details class="theory">
+                    <summary>Краткая теория по номеру</summary>
+                    <p id="theory-text"></p>
+                  </details>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-train" class="view">
+      <div class="section">
+        <div class="container">
+          <div class="breadcrumb">
+            <button type="button" data-nav="home">Главная</button>
+            <span>/</span>
+            <span>Открытая тренировка + ИИ</span>
+          </div>
+          <div class="section-head">
+            <div>
+              <h2>Открытые тренировочные задания</h2>
+              <p>Отдельный раздел: задания открытого формата и ИИ-закрепление по тематическому плану информатики 10–11.</p>
+            </div>
+          </div>
+
+          <div class="train-tabs" role="tablist">
+            <button type="button" class="train-tab active" data-train-tab="tasks">Открытые задания</button>
+            <button type="button" class="train-tab" data-train-tab="ai">ИИ-закрепление</button>
+            <button type="button" class="train-tab" data-train-tab="plan">Тематический план</button>
+          </div>
+
+          <div id="train-panel-tasks" class="train-panel active">
+            <div class="toolbar">
+              <input id="open-search" class="search" type="search" placeholder="Поиск по открытым заданиям…" />
+              <select id="open-section" class="select">
+                <option value="all">Все разделы плана</option>
+              </select>
+              <select id="open-grade" class="select">
+                <option value="all">10 и 11 класс</option>
+                <option value="10">10 класс</option>
+                <option value="11">11 класс</option>
+              </select>
+            </div>
+            <div class="task-layout">
+              <aside class="panel">
+                <div id="open-list" class="side-list"></div>
+              </aside>
+              <article class="panel task-view">
+                <div id="open-empty" class="empty">Выберите открытое задание</div>
+                <div id="open-content" hidden>
+                  <h1 id="open-heading"></h1>
+                  <div id="open-badges" class="badges"></div>
+                  <div id="open-text" class="task-text"></div>
+                  <div class="answer-row">
+                    <input id="open-answer" class="search" type="text" placeholder="Ваш ответ…" />
+                    <button id="btn-check-open" class="btn btn-accent" type="button">Проверить</button>
+                    <button id="btn-hint-open" class="btn btn-soft" type="button">Подсказка</button>
+                    <button id="btn-ai-reinforce" class="btn btn-primary" type="button">Закрепить с ИИ</button>
+                  </div>
+                  <div id="open-feedback" class="answer-box"></div>
+                  <div id="open-ai-box" class="ai-box" hidden></div>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div id="train-panel-ai" class="train-panel">
+            <div class="builder-grid">
+              <div class="panel ai-coach">
+                <div class="ai-coach-head">
+                  <div class="ai-orb" aria-hidden="true"></div>
+                  <div>
+                    <h2>ИИ-наставник ИТ-класса</h2>
+                    <p>Закрепляет материал по тематическому плану 2026–2027 и связывает темы с номерами ЕГЭ.</p>
+                  </div>
+                </div>
+                <div class="toolbar">
+                  <select id="ai-grade" class="select">
+                    <option value="all">Весь курс 10–11</option>
+                    <option value="10">10 класс</option>
+                    <option value="11">11 класс</option>
+                  </select>
+                  <select id="ai-section" class="select">
+                    <option value="all">Все разделы</option>
+                  </select>
+                  <select id="ai-topic" class="select"></select>
+                </div>
+                <div class="task-actions">
+                  <button id="btn-ai-quiz" class="btn btn-accent" type="button">Мини-тест закрепления</button>
+                  <button id="btn-ai-card" class="btn btn-soft" type="button">Карточка темы</button>
+                  <button id="btn-ai-path" class="btn btn-soft" type="button">Траектория ЕГЭ</button>
+                </div>
+                <div id="ai-workspace" class="ai-workspace">
+                  <div class="empty">Выберите тему плана и запустите закрепление</div>
+                </div>
+              </div>
+              <div class="panel">
+                <h2 style="margin-top:0;font-family:var(--font-display);font-size:1.15rem">Диалог с ИИ</h2>
+                <p class="muted">Спросите, как связать тему плана с ЕГЭ, попросите разбор или план повторения.</p>
+                <div id="ai-chat" class="ai-chat"></div>
+                <div class="answer-row">
+                  <input id="ai-chat-input" class="search" type="text" placeholder="Например: как закрепить условие Фано?" />
+                  <button id="btn-ai-ask" class="btn btn-accent" type="button">Спросить</button>
+                </div>
+                <details class="theory" style="margin-top:1rem">
+                  <summary>Настройки ИИ (опционально)</summary>
+                  <p class="muted">По умолчанию работает встроенный наставник по тематическому плану. Можно подключить OpenAI-совместимый API.</p>
+                  <input id="ai-endpoint" class="search" type="url" placeholder="https://api.openai.com/v1/chat/completions" style="width:100%;margin:0.4rem 0" />
+                  <input id="ai-key" class="search" type="password" placeholder="API-ключ (хранится только в браузере)" style="width:100%;margin:0.4rem 0" />
+                  <input id="ai-model" class="search" type="text" placeholder="model: gpt-4o-mini" style="width:100%;margin:0.4rem 0" />
+                  <button id="btn-ai-save" class="btn btn-soft" type="button">Сохранить</button>
+                </details>
+              </div>
+            </div>
+          </div>
+
+          <div id="train-panel-plan" class="train-panel">
+            <div class="toolbar">
+              <input id="plan-search" class="search" type="search" placeholder="Поиск по тематическому плану…" />
+              <select id="plan-grade" class="select">
+                <option value="all">10 и 11 класс</option>
+                <option value="10">10 класс</option>
+                <option value="11">11 класс</option>
+              </select>
+              <select id="plan-section" class="select">
+                <option value="all">Все разделы</option>
+              </select>
+            </div>
+            <div id="plan-list" class="plan-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-builder" class="view">
+      <div class="section">
+        <div class="container">
+          <div class="breadcrumb">
+            <button type="button" data-nav="home">Главная</button>
+            <span>/</span>
+            <span>Конструктор варианта</span>
+          </div>
+          <div class="builder-head section-head">
+            <div>
+              <h1>Собрать вариант</h1>
+              <p>Выберите номера заданий — для каждого можно указать конкретную задачу или случайную.</p>
+            </div>
+          </div>
+
+          <div class="builder-grid">
+            <div class="panel">
+              <h2 style="margin-top:0;font-family:var(--font-display);font-size:1.15rem">Номера</h2>
+              <div id="builder-numbers" class="builder-numbers" style="margin-top:0.8rem"></div>
+              <div class="task-actions">
+                <button id="btn-all-nums" class="btn btn-soft" type="button">Все доступные</button>
+                <button id="btn-clear-nums" class="btn btn-danger" type="button">Очистить</button>
+              </div>
+            </div>
+            <div class="panel">
+              <h2 style="margin-top:0;font-family:var(--font-display);font-size:1.15rem">Состав варианта</h2>
+              <div id="slot-list" class="slot-list" style="margin-top:0.8rem"></div>
+              <div class="task-actions">
+                <button id="btn-build" class="btn btn-accent" type="button">Сформировать вариант</button>
+                <button id="btn-randomize" class="btn btn-soft" type="button">Случайный набор</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-variant" class="view">
+      <div class="section">
+        <div class="container">
+          <div class="breadcrumb">
+            <button type="button" data-nav="builder">Конструктор</button>
+            <span>/</span>
+            <span>Ваш вариант</span>
+          </div>
+          <div class="variant-head section-head">
+            <div>
+              <h1>Вариант ЕГЭ</h1>
+              <p id="variant-meta">Школа № 947 · ИТ-класс</p>
+            </div>
+            <div class="task-actions">
+              <button id="btn-print" class="btn btn-soft" type="button">Печать</button>
+              <button id="btn-back-builder" class="btn btn-accent" type="button">Изменить</button>
+            </div>
+          </div>
+          <div id="variant-sheet" class="variant-sheet"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>ГБОУ Школа № 947 · проект «ИТ-класс в московской школе»</div>
+      <div>Банк заданий ЕГЭ по информатике · подготовка 2026/2027</div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="js/ai-tutor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
