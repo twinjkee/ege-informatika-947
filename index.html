@@ -23,6 +23,7 @@
       <nav class="nav" aria-label="Основная навигация">
         <a href="#home" data-nav="home" class="active">Главная</a>
         <a href="#bank" data-nav="bank">Банк</a>
+        <a href="#fipi" data-nav="fipi">ФИПИ</a>
         <a href="#train" data-nav="train">Тренировка + ИИ</a>
         <a href="#builder" data-nav="builder" class="cta">Собрать вариант</a>
       </nav>
@@ -41,6 +42,7 @@
             </p>
             <div class="hero-actions">
               <button class="btn btn-primary" data-nav="bank">Открыть банк</button>
+              <button class="btn btn-ghost" data-nav="fipi">ФИПИ</button>
               <button class="btn btn-ghost" data-nav="train">Тренировка + ИИ</button>
               <button class="btn btn-ghost" data-nav="builder">Конструктор варианта</button>
             </div>
@@ -140,6 +142,53 @@
       </div>
     </section>
 
+    <section id="view-fipi" class="view">
+      <div class="section">
+        <div class="container">
+          <div class="breadcrumb">
+            <button type="button" data-nav="home">Главная</button>
+            <span>/</span>
+            <span>ФИПИ</span>
+          </div>
+          <div class="section-head">
+            <div>
+              <h2>ФИПИ · открытые пробники и реальные варианты</h2>
+              <p>Демоверсии ФИПИ и открытые/реальные варианты (kompege.ru/archive). Наш банк (~2150) — во вкладке «Банк».</p>
+            </div>
+          </div>
+          <div class="toolbar">
+            <select id="fipi-year" class="select"></select>
+            <select id="fipi-variant" class="select" style="min-width:220px"></select>
+            <a class="btn btn-soft" id="fipi-source-link" href="https://kompege.ru/archive" target="_blank" rel="noopener">Архив kompege</a>
+            <a class="btn btn-soft" href="https://fipi.ru/ege/demoversii-specifikacii-kodifikatory" target="_blank" rel="noopener">fipi.ru</a>
+          </div>
+          <p id="fipi-attr" class="muted"></p>
+          <div class="task-layout">
+            <aside class="panel">
+              <div id="fipi-numbers" class="builder-numbers" style="margin-bottom:0.8rem"></div>
+              <div id="fipi-list" class="side-list"></div>
+            </aside>
+            <article class="panel task-view">
+              <div id="fipi-empty" class="empty">Выберите вариант и номер задания 1–27</div>
+              <div id="fipi-content" hidden>
+                <h1 id="fipi-heading"></h1>
+                <div id="fipi-badges" class="badges"></div>
+                <div id="fipi-text" class="task-text"></div>
+                <div id="fipi-files" class="task-actions"></div>
+                <div class="answer-row">
+                  <input id="fipi-answer" class="search" type="text" placeholder="Ваш ответ…" />
+                  <button id="btn-check-fipi" class="btn btn-accent" type="button">Проверить</button>
+                  <button id="btn-show-fipi-answer" class="btn btn-soft" type="button">Эталон</button>
+                </div>
+                <div id="fipi-feedback" class="answer-box"></div>
+                <p class="muted" id="fipi-note"></p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="view-train" class="view">
       <div class="section">
         <div class="container">
@@ -151,19 +200,43 @@
           <div class="section-head">
             <div>
               <h2>Открытые тренировочные задания</h2>
-              <p>Отдельный раздел: задания открытого формата и ИИ-закрепление по тематическому плану информатики 10–11.</p>
+              <p>Структура номеров 1–27 с подтипами + свои/открытые формулировки. ИИ закрепляет материал по тематическому плану 10–11.</p>
             </div>
           </div>
 
           <div class="train-tabs" role="tablist">
-            <button type="button" class="train-tab active" data-train-tab="tasks">Открытые задания</button>
+            <button type="button" class="train-tab active" data-train-tab="structure">Структура 1–27</button>
+            <button type="button" class="train-tab" data-train-tab="tasks">Открытые задания</button>
             <button type="button" class="train-tab" data-train-tab="ai">ИИ-закрепление</button>
             <button type="button" class="train-tab" data-train-tab="plan">Тематический план</button>
           </div>
 
-          <div id="train-panel-tasks" class="train-panel active">
+          <div id="train-panel-structure" class="train-panel active">
+            <div class="section-head">
+              <div>
+                <h2 style="font-size:1.25rem">Навигация по номерам ЕГЭ</h2>
+                <p>Структура как в открытых банках: номер → подтип → свои тренировочные задачи. Контент сторонних сайтов не копируется.</p>
+              </div>
+            </div>
             <div class="toolbar">
+              <select id="struct-group" class="select">
+                <option value="all">Все блоки</option>
+              </select>
+              <input id="struct-search" class="search" type="search" placeholder="Поиск номера или темы…" />
+            </div>
+            <div id="struct-groups" class="struct-groups"></div>
+          </div>
+
+          <div id="train-panel-tasks" class="train-panel">
+            <div class="toolbar">
+              <button type="button" class="btn btn-soft" data-train-tab="structure">← К структуре</button>
               <input id="open-search" class="search" type="search" placeholder="Поиск по открытым заданиям…" />
+              <select id="open-ege" class="select">
+                <option value="all">Все номера ЕГЭ</option>
+              </select>
+              <select id="open-subtype" class="select">
+                <option value="all">Все подтипы</option>
+              </select>
               <select id="open-section" class="select">
                 <option value="all">Все разделы плана</option>
               </select>

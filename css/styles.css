@@ -1040,6 +1040,89 @@ textarea {
   border-color: rgba(217, 43, 43, 0.22) !important;
 }
 
+.struct-groups {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.struct-block {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 1rem;
+  box-shadow: 0 8px 22px rgba(26, 95, 150, 0.06);
+}
+
+.struct-block h3 {
+  margin: 0 0 0.85rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+
+.struct-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.7rem;
+}
+
+.struct-card {
+  text-align: left;
+  border: 1px solid var(--line);
+  background: #f8fbfe;
+  border-radius: 16px;
+  padding: 0.85rem;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.struct-card:hover {
+  border-color: rgba(47, 126, 184, 0.45);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.struct-card .sn {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  color: var(--blue-deep);
+  line-height: 1;
+}
+
+.struct-card .st {
+  margin-top: 0.4rem;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.struct-card .sm {
+  margin-top: 0.45rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.subtype-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.subtype-chip {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.28rem 0.6rem;
+  background: var(--blue-soft);
+  color: var(--blue-deep);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.subtype-chip:hover {
+  background: linear-gradient(135deg, var(--blue), var(--blue-deep));
+  color: #fff;
+}
+
 @media print {
   body::before,
   .topbar,

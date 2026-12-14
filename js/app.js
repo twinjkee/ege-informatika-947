@@ -9,7 +9,13 @@
     variant: [],
     plan: null,
     openTraining: null,
+    structure: null,
+    fipiDemo: null,
+    kompegeOpen: null,
+    fipiYear: null,
+    fipiVariantId: null,
     currentOpenId: null,
+    currentFipiTaskKey: null,
     aiQuiz: [],
   };
 
@@ -46,21 +52,246 @@
   }
 
   async function loadTrainingData() {
-    const [planRes, openRes] = await Promise.all([
+    const [planRes, openRes, structRes, fipiRes, kompRes] = await Promise.all([
       fetch("data/thematic-plan.json"),
       fetch("data/open-training.json"),
+      fetch("data/ege-structure.json"),
+      fetch("data/fipi-demo.json"),
+      fetch("data/kompege-open.json"),
     ]);
-    if (!planRes.ok || !openRes.ok) throw new Error("Не удалось загрузить тренировку/план");
+    if (!planRes.ok || !openRes.ok || !structRes.ok) throw new Error("Не удалось загрузить тренировку/план");
     state.plan = await planRes.json();
     state.openTraining = await openRes.json();
+    state.structure = await structRes.json();
+    if (fipiRes.ok) state.fipiDemo = await fipiRes.json();
+    if (kompRes.ok) state.kompegeOpen = await kompRes.json();
+    initFipiControls();
+    renderFipiNumbers();
+    renderFipiList();
     $("#stat-open").textContent = String(state.openTraining.count || state.openTraining.tasks.length);
     $("#stat-topics").textContent = String(state.plan.stats?.topics || state.plan.topics.length);
     fillSectionSelects();
+    fillOpenEgeFilters();
+    fillStructGroupSelect();
+    renderStructure();
     renderOpenList();
     renderPlanList();
     fillAiTopics();
     initAiSettingsForm();
     seedAiChat();
+  }
+
+  function fipiVariantOptions() {
+    const opts = [];
+    (state.fipiDemo?.years || []).forEach((y) => {
+      opts.push({
+        id: `demo-${y.year}`,
+        year: String(y.year),
+        title: `Демоверсия ФИПИ ${y.year}`,
+        kind: "demo",
+        sourceUrl: "https://fipi.ru/ege/demoversii-specifikacii-kodifikatory",
+        tasks: (y.tasks || []).map((t) => ({
+          key: t.id,
+          number: t.number,
+          title: t.title,
+          theme: t.theme,
+          text: t.text,
+          answer: t.answer,
+          files: (t.files || []).map((name) => ({
+            label: name,
+            href: `data/fipi-files/${y.year}/${name}`,
+          })),
+          note: t.note,
+          sourceLabel: `ФИПИ демо ${y.year}`,
+        })),
+      });
+    });
+    (state.kompegeOpen?.variants || []).forEach((v) => {
+      opts.push({
+        id: v.id,
+        year: v.year,
+        title: v.title,
+        kind: "open",
+        sourceUrl: v.sourceUrl,
+        description: v.description,
+        group: v.group,
+        tasks: (v.tasks || []).map((t) => ({
+          key: `${v.id}-${t.number}`,
+          number: t.number,
+          title: `№ ${t.number}`,
+          theme: v.title,
+          text: t.text,
+          answer: t.answer,
+          files: [],
+          note: "Рисунки: [рисунок]. Полный вариант: " + (v.sourceUrl || "kompege.ru"),
+          sourceLabel: `${v.year} · ${v.title}`,
+          sourceUrl: v.sourceUrl,
+        })),
+      });
+    });
+    return opts;
+  }
+
+  function currentFipiVariant() {
+    const opts = fipiVariantOptions();
+    return opts.find((o) => o.id === state.fipiVariantId) || opts[0];
+  }
+
+  function initFipiControls() {
+    const yearSel = $("#fipi-year");
+    const varSel = $("#fipi-variant");
+    if (!yearSel || !varSel) return;
+    const opts = fipiVariantOptions();
+    const years = [...new Set(opts.map((o) => o.year))];
+    yearSel.innerHTML = years.map((y) => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join("");
+    state.fipiYear = state.fipiYear || years[0];
+    yearSel.value = state.fipiYear;
+    fillFipiVariantSelect();
+    const attr = $("#fipi-attr");
+    if (attr) {
+      const n = state.kompegeOpen?.count || 0;
+      attr.textContent = `Открытых/реальных вариантов: ${n}. Плюс официальные демо ФИПИ. Источник архива: kompege.ru/archive.`;
+    }
+  }
+
+  function fillFipiVariantSelect() {
+    const varSel = $("#fipi-variant");
+    if (!varSel) return;
+    const opts = fipiVariantOptions().filter((o) => o.year === state.fipiYear || String(o.year) === String(state.fipiYear));
+    varSel.innerHTML = opts
+      .map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.title)} (${o.tasks.length})</option>`)
+      .join("");
+    if (!opts.find((o) => o.id === state.fipiVariantId)) {
+      state.fipiVariantId = opts[0]?.id || null;
+    }
+    if (state.fipiVariantId) varSel.value = state.fipiVariantId;
+  }
+
+  function renderFipiNumbers() {
+    const box = $("#fipi-numbers");
+    const variant = currentFipiVariant();
+    if (!box || !variant) return;
+    box.innerHTML = "";
+    const byNum = Object.fromEntries((variant.tasks || []).map((t) => [t.number, t]));
+    for (let n = 1; n <= 27; n++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pick-num";
+      btn.textContent = n;
+      btn.disabled = !byNum[n];
+      btn.title = byNum[n]?.title || `Задание ${n}`;
+      btn.addEventListener("click", () => {
+        if (byNum[n]) showFipiTask(byNum[n].key);
+      });
+      box.appendChild(btn);
+    }
+    const link = $("#fipi-source-link");
+    if (link && variant.sourceUrl) link.href = variant.sourceUrl;
+  }
+
+  function renderFipiList() {
+    const list = $("#fipi-list");
+    const variant = currentFipiVariant();
+    if (!list || !variant) return;
+    list.innerHTML = "";
+    (variant.tasks || []).forEach((t) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `side-item${state.currentFipiTaskKey === t.key ? " active" : ""}`;
+      btn.innerHTML = `
+        <span class="t">${escapeHtml(t.title)}</span>
+        <span class="s">${escapeHtml(t.theme || "")}${t.answer ? " · эталон" : ""}</span>
+      `;
+      btn.addEventListener("click", () => showFipiTask(t.key));
+      list.appendChild(btn);
+    });
+  }
+
+  function showFipiTask(key) {
+    const variant = currentFipiVariant();
+    const task = variant?.tasks.find((t) => t.key === key);
+    if (!task) return;
+    state.currentFipiTaskKey = key;
+    renderFipiList();
+    $$("#fipi-numbers .pick-num").forEach((b) => {
+      b.classList.toggle("active", Number(b.textContent) === task.number);
+    });
+
+    $("#fipi-empty").hidden = true;
+    $("#fipi-content").hidden = false;
+    $("#fipi-heading").textContent = `${variant.title} · ${task.title}`;
+    $("#fipi-text").textContent = task.text;
+    $("#fipi-note").textContent = task.note || "";
+    $("#fipi-answer").value = "";
+    const fb = $("#fipi-feedback");
+    fb.classList.remove("show", "feedback-ok", "feedback-bad");
+    fb.textContent = "";
+
+    const badges = $("#fipi-badges");
+    badges.innerHTML = "";
+    [
+      { text: task.sourceLabel || "ФИПИ", cls: "orange" },
+      { text: `ЕГЭ № ${task.number}`, cls: "green" },
+      { text: variant.kind === "demo" ? "демо ФИПИ" : "открытый / реальный", cls: "" },
+    ].forEach((b) => {
+      const span = document.createElement("span");
+      span.className = `badge ${b.cls}`.trim();
+      span.textContent = b.text;
+      badges.appendChild(span);
+    });
+
+    const files = $("#fipi-files");
+    files.innerHTML = "";
+    (task.files || []).forEach((f) => {
+      const a = document.createElement("a");
+      a.className = "btn btn-soft";
+      a.href = f.href;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = `Файл: ${f.label}`;
+      files.appendChild(a);
+    });
+    if (task.sourceUrl || variant.sourceUrl) {
+      const a = document.createElement("a");
+      a.className = "btn btn-soft";
+      a.href = task.sourceUrl || variant.sourceUrl;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Открыть на kompege / источнике";
+      files.appendChild(a);
+    }
+  }
+
+  function currentFipiTask() {
+    const variant = currentFipiVariant();
+    return variant?.tasks.find((t) => t.key === state.currentFipiTaskKey);
+  }
+
+  function checkFipiAnswer() {
+    const task = currentFipiTask();
+    if (!task) return;
+    const fb = $("#fipi-feedback");
+    if (!task.answer) {
+      fb.textContent = "Эталон недоступен в выгрузке — откройте источник.";
+      fb.classList.add("show");
+      return;
+    }
+    const result = AITutor.checkAnswer($("#fipi-answer").value, String(task.answer), { type: "normalize" });
+    const u = AITutor.normalize($("#fipi-answer").value).replace(/\s+/g, " ");
+    const e = AITutor.normalize(String(task.answer)).replace(/\s+/g, " ");
+    const ok = result.ok || u.replace(/ /g, "") === e.replace(/ /g, "");
+    fb.textContent = ok ? "Верно." : `Пока неверно. Эталон: ${task.answer}`;
+    fb.classList.add("show");
+    fb.classList.toggle("feedback-ok", ok);
+    fb.classList.toggle("feedback-bad", !ok);
+  }
+
+  function showFipiOfficialAnswer() {
+    const task = currentFipiTask();
+    if (!task) return;
+    const fb = $("#fipi-feedback");
+    fb.textContent = task.answer ? `Эталон: ${task.answer}` : "Эталон смотрите в источнике.";
+    fb.classList.add("show");
   }
 
   function uniqueSections(fromTopics = true) {
@@ -79,6 +310,114 @@
       el.innerHTML = `<option value="all">Все разделы</option>` + sections.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
       el.value = [...el.options].some((o) => o.value === current) ? current : "all";
     });
+  }
+
+  function countOpenForNumber(num) {
+    return (state.openTraining?.tasks || []).filter((t) => (t.ege || []).includes(num)).length;
+  }
+
+  function fillStructGroupSelect() {
+    const el = $("#struct-group");
+    if (!el || !state.structure) return;
+    el.innerHTML =
+      `<option value="all">Все блоки</option>` +
+      (state.structure.groups || [])
+        .map((g) => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.title)}</option>`)
+        .join("");
+  }
+
+  function fillOpenEgeFilters() {
+    const egeSel = $("#open-ege");
+    if (!egeSel || !state.structure) return;
+    egeSel.innerHTML =
+      `<option value="all">Все номера ЕГЭ</option>` +
+      state.structure.numbers
+        .map((n) => `<option value="${n.number}">№ ${n.number}. ${escapeHtml(n.title)}</option>`)
+        .join("");
+    refreshSubtypeFilter();
+  }
+
+  function refreshSubtypeFilter() {
+    const subSel = $("#open-subtype");
+    if (!subSel || !state.structure) return;
+    const ege = $("#open-ege")?.value || "all";
+    let subtypes = [];
+    if (ege === "all") {
+      state.structure.numbers.forEach((n) => subtypes.push(...(n.subtypes || [])));
+    } else {
+      const rec = state.structure.numbers.find((n) => String(n.number) === String(ege));
+      subtypes = rec?.subtypes || [];
+    }
+    const cur = subSel.value;
+    subSel.innerHTML =
+      `<option value="all">Все подтипы</option>` +
+      subtypes.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.title)}</option>`).join("");
+    if ([...subSel.options].some((o) => o.value === cur)) subSel.value = cur;
+  }
+
+  function renderStructure() {
+    const box = $("#struct-groups");
+    if (!box || !state.structure) return;
+    const groupFilter = $("#struct-group")?.value || "all";
+    const q = AITutor.normalize($("#struct-search")?.value || "");
+    const groups = state.structure.groups || [];
+    const byNum = Object.fromEntries(state.structure.numbers.map((n) => [n.number, n]));
+
+    const visibleGroups = groups.filter((g) => groupFilter === "all" || g.id === groupFilter);
+    box.innerHTML = visibleGroups
+      .map((g) => {
+        const cards = (g.numbers || [])
+          .map((num) => byNum[num])
+          .filter(Boolean)
+          .filter((n) => {
+            if (!q) return true;
+            return (
+              String(n.number).includes(q) ||
+              AITutor.normalize(n.title).includes(q) ||
+              (n.subtypes || []).some((s) => AITutor.normalize(s.title).includes(q))
+            );
+          });
+        if (!cards.length) return "";
+        return `
+          <section class="struct-block">
+            <h3>${escapeHtml(g.title)}</h3>
+            <div class="struct-grid">
+              ${cards
+                .map((n) => {
+                  const cnt = countOpenForNumber(n.number);
+                  return `
+                  <div class="struct-card" data-open-ege="${n.number}">
+                    <div class="sn">${n.number}</div>
+                    <div class="st">${escapeHtml(n.title)}</div>
+                    <div class="sm">${escapeHtml(n.level || "")} · открытых: ${cnt}${n.needsSoft ? " · ПО" : ""}</div>
+                    <div class="subtype-row">
+                      ${(n.subtypes || [])
+                        .map(
+                          (s) =>
+                            `<button type="button" class="subtype-chip" data-open-ege="${n.number}" data-open-subtype="${escapeHtml(s.id)}">${escapeHtml(s.title)}</button>`
+                        )
+                        .join("")}
+                    </div>
+                  </div>`;
+                })
+                .join("")}
+            </div>
+          </section>`;
+      })
+      .join("");
+    if (!box.innerHTML.trim()) box.innerHTML = `<div class="empty">Ничего не найдено</div>`;
+  }
+
+  function openFromStructure(ege, subtype = "all") {
+    $("#open-ege").value = String(ege);
+    refreshSubtypeFilter();
+    if (subtype && subtype !== "all") $("#open-subtype").value = subtype;
+    else $("#open-subtype").value = "all";
+    $("#open-search").value = "";
+    switchTrainTab("tasks");
+    renderOpenList();
+    const first = filteredOpenTasks()[0];
+    if (first) showOpenTask(first.id);
   }
 
   async function loadNumber(num) {
@@ -336,14 +675,19 @@
     const q = AITutor.normalize($("#open-search")?.value || "");
     const section = $("#open-section")?.value || "all";
     const grade = $("#open-grade")?.value || "all";
+    const ege = $("#open-ege")?.value || "all";
+    const subtype = $("#open-subtype")?.value || "all";
     return (state.openTraining?.tasks || []).filter((t) => {
       if (section !== "all" && t.section !== section) return false;
       if (grade !== "all" && String(t.grade) !== grade) return false;
+      if (ege !== "all" && !(t.ege || []).map(String).includes(String(ege))) return false;
+      if (subtype !== "all" && t.subtype !== subtype) return false;
       if (!q) return true;
       return (
         AITutor.normalize(t.title).includes(q) ||
         AITutor.normalize(t.text).includes(q) ||
-        AITutor.normalize(t.topicTitle || "").includes(q)
+        AITutor.normalize(t.topicTitle || "").includes(q) ||
+        AITutor.normalize(t.egeTitle || "").includes(q)
       );
     });
   }
@@ -363,7 +707,7 @@
       btn.className = `side-item${state.currentOpenId === t.id ? " active" : ""}`;
       btn.innerHTML = `
         <span class="t">${escapeHtml(t.title)}</span>
-        <span class="s">${t.grade} кл. · ЕГЭ ${(t.ege || []).join(", ") || "—"} · ${escapeHtml(t.section)}</span>
+        <span class="s">ЕГЭ ${(t.ege || []).join(", ")} · ${escapeHtml(t.subtype || "")} · ${t.grade} кл.</span>
       `;
       btn.addEventListener("click", () => showOpenTask(t.id));
       list.appendChild(btn);
@@ -388,11 +732,13 @@
     const badges = $("#open-badges");
     badges.innerHTML = "";
     [
-      { text: "Открытый источник", cls: "orange" },
+      { text: "Открытый банк 947", cls: "orange" },
       { text: `${task.grade} класс`, cls: "" },
+      { text: task.level || "", cls: "" },
       { text: task.section, cls: "" },
       ...(task.ege || []).map((n) => ({ text: `ЕГЭ ${n}`, cls: "green" })),
-    ].forEach((b) => {
+      ...(task.subtype ? [{ text: task.subtype, cls: "" }] : []),
+    ].filter((b) => b.text).forEach((b) => {
       const span = document.createElement("span");
       span.className = `badge ${b.cls}`.trim();
       span.textContent = b.text;
@@ -620,15 +966,35 @@
       }
       if (name === "builder") renderSlots();
       if (name === "train") {
+        renderStructure();
         renderOpenList();
         renderPlanList();
+      }
+      if (name === "fipi") {
+        renderFipiNumbers();
+        renderFipiList();
       }
       setView(name);
     });
 
     document.addEventListener("click", (e) => {
       const tab = e.target.closest("[data-train-tab]");
-      if (tab) switchTrainTab(tab.dataset.trainTab);
+      if (tab) {
+        switchTrainTab(tab.dataset.trainTab);
+        return;
+      }
+
+      const chip = e.target.closest("[data-open-subtype]");
+      if (chip && chip.hasAttribute("data-open-ege")) {
+        e.stopPropagation();
+        openFromStructure(chip.getAttribute("data-open-ege"), chip.getAttribute("data-open-subtype"));
+        return;
+      }
+      const card = e.target.closest("[data-open-ege]");
+      if (card && !e.target.closest("[data-open-subtype]")) {
+        openFromStructure(card.getAttribute("data-open-ege"), "all");
+        return;
+      }
 
       const aiTopicBtn = e.target.closest("[data-ai-topic]");
       if (aiTopicBtn) {
@@ -694,6 +1060,37 @@
     $("#open-search")?.addEventListener("input", renderOpenList);
     $("#open-section")?.addEventListener("change", renderOpenList);
     $("#open-grade")?.addEventListener("change", renderOpenList);
+    $("#open-ege")?.addEventListener("change", () => {
+      refreshSubtypeFilter();
+      renderOpenList();
+    });
+    $("#open-subtype")?.addEventListener("change", renderOpenList);
+    $("#struct-group")?.addEventListener("change", renderStructure);
+    $("#struct-search")?.addEventListener("input", renderStructure);
+
+    $("#fipi-year")?.addEventListener("change", () => {
+      state.fipiYear = $("#fipi-year").value;
+      state.fipiVariantId = null;
+      state.currentFipiTaskKey = null;
+      $("#fipi-content").hidden = true;
+      $("#fipi-empty").hidden = false;
+      fillFipiVariantSelect();
+      renderFipiNumbers();
+      renderFipiList();
+    });
+    $("#fipi-variant")?.addEventListener("change", () => {
+      state.fipiVariantId = $("#fipi-variant").value;
+      state.currentFipiTaskKey = null;
+      $("#fipi-content").hidden = true;
+      $("#fipi-empty").hidden = false;
+      renderFipiNumbers();
+      renderFipiList();
+    });
+    $("#btn-check-fipi")?.addEventListener("click", checkFipiAnswer);
+    $("#btn-show-fipi-answer")?.addEventListener("click", showFipiOfficialAnswer);
+    $("#fipi-answer")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkFipiAnswer();
+    });
     $("#btn-check-open")?.addEventListener("click", checkOpenAnswer);
     $("#btn-hint-open")?.addEventListener("click", showOpenHint);
     $("#btn-ai-reinforce")?.addEventListener("click", reinforceOpenWithAI);
